@@ -1,0 +1,26 @@
+---
+import "@/styles/global.css";
+import { Font } from "astro:assets";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR" class="dark">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="description" content="Verticalize conteúdos de editais de concurso, importe via Markdown e acompanhe seu progresso offline no navegador." />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<Font cssVariable='--font-public-sans'/>
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+	</head>
+	<body class="min-h-screen bg-background text-foreground antialiased">
+		<slot />
+	</body>
+</html>

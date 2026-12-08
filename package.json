@@ -1,0 +1,35 @@
+{
+  "name": "vertcaliz",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "dotenv": "^17.4.2",
+      "zod": "^4.6.5",
+      "typescript": "^6.0.3"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "check-types": "turbo check-types",
+    "dev:web": "turbo -F web dev",
+    "test": "bun run --filter web test",
+    "check": "biome check --write ."
+  },
+  "dependencies": {
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.2",
+    "@vertcaliz/config": "workspace:*",
+    "turbo": "2.10.11",
+    "typescript": "catalog:"
+  },
+  "packageManager": "bun@1.4.5"
+}
