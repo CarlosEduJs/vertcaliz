@@ -84,6 +84,10 @@ interface VertcalizContextValue {
 
 const VertcalizContext = createContext<VertcalizContextValue | null>(null);
 
+const BASE_URL = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
 function navigateTo(url: string) {
   if (typeof window !== "undefined") {
     window.location.assign(url);
@@ -189,10 +193,10 @@ export function VertcalizProvider({ children, editalId = null }: VertcalizProvid
     [activeEdital, itensByEdital],
   );
 
-  const navigateToOverview = useCallback(() => navigateTo("/"), []);
+  const navigateToOverview = useCallback(() => navigateTo(BASE_URL), []);
 
   const navigateToWorkspace = useCallback((id: string) => {
-    navigateTo(`/edital?id=${encodeURIComponent(id)}`);
+    navigateTo(`${BASE_URL}edital?id=${encodeURIComponent(id)}`);
   }, []);
 
   const openCreateEdital = useCallback(() => {
