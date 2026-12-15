@@ -102,17 +102,23 @@ export async function saveEdital(edital: Edital): Promise<void> {
   await txDone(tx);
 }
 
+function normalizeItem(item: Item): Item {
+  return { ...item, peso: item.peso ?? null };
+}
+
 export async function getAllItens(): Promise<Item[]> {
   const db = await openDatabase();
   const tx = db.transaction(STORE_ITENS, "readonly");
-  return reqToPromise<Item[]>(tx.objectStore(STORE_ITENS).getAll());
+  const itens = await reqToPromise<Item[]>(tx.objectStore(STORE_ITENS).getAll());
+  return itens.map(normalizeItem);
 }
 
 export async function getItensByEdital(editalId: string): Promise<Item[]> {
   const db = await openDatabase();
   const tx = db.transaction(STORE_ITENS, "readonly");
   const index = tx.objectStore(STORE_ITENS).index("editalId");
-  return reqToPromise<Item[]>(index.getAll(IDBKeyRange.only(editalId)));
+  const itens = await reqToPromise<Item[]>(index.getAll(IDBKeyRange.only(editalId)));
+  return itens.map(normalizeItem);
 }
 
 export async function saveItem(item: Item): Promise<void> {
