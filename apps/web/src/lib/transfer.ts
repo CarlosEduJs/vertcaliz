@@ -25,6 +25,7 @@ const ItemSchema = z.object({
   ordem: z.number(),
   status: StatusSchema,
   prioridade: PrioridadeSchema.nullable(),
+  peso: z.number().positive().nullable().default(null),
   anotacoes: z.string(),
   criadoEm: z.number(),
   atualizadoEm: z.number(),
@@ -32,7 +33,7 @@ const ItemSchema = z.object({
 
 export const ArquivoExportadoSchema = z.object({
   app: z.literal("vertcaliz"),
-  schemaVersion: z.literal(1),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   exportadoEm: z.number(),
   editais: z.array(EditalSchema),
   itens: z.array(ItemSchema),
@@ -46,7 +47,7 @@ export function buildExportBundle(
   const editalIds = new Set(editais.map((e) => e.id));
   return {
     app: "vertcaliz",
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportadoEm: now,
     editais,
     itens: itens.filter((i) => editalIds.has(i.editalId)),

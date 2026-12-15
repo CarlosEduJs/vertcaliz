@@ -1,4 +1,12 @@
-import type { Edital, Item, Prioridade, ProgressStats, Status, TreeNode } from "@/lib/types";
+import {
+  type Edital,
+  type Item,
+  PESO_PADRAO,
+  type Prioridade,
+  type ProgressStats,
+  type Status,
+  type TreeNode,
+} from "@/lib/types";
 
 export type StatusFilter =
   | "todos"
@@ -45,19 +53,31 @@ export function emptyStats(): ProgressStats {
     naoIniciado: 0,
     estudados: 0,
     pendentes: 0,
+    pesoTotal: 0,
+    pesoEstudado: 0,
     percentual: 0,
   };
 }
 
-function statsFromLeafStatus(status: Status): ProgressStats {
+export function getEffectivePeso(item: Pick<Item, "peso">): number {
+  if (item.peso === null || !Number.isFinite(item.peso) || item.peso <= 0) {
+    return PESO_PADRAO;
+  }
+  return item.peso;
+}
+
+function statsFromLeafStatus(status: Status, peso: number): ProgressStats {
   const stats = emptyStats();
   stats.total = 1;
+  stats.pesoTotal = peso;
   if (status === "concluido") {
     stats.concluidos = 1;
     stats.estudados = 1;
+    stats.pesoEstudado = peso;
   } else if (status === "revisar") {
     stats.revisar = 1;
     stats.estudados = 1;
+    stats.pesoEstudado = peso;
   } else if (status === "em_progresso") {
     stats.emProgresso = 1;
     stats.pendentes = 1;
@@ -65,7 +85,8 @@ function statsFromLeafStatus(status: Status): ProgressStats {
     stats.naoIniciado = 1;
     stats.pendentes = 1;
   }
-  stats.percentual = stats.estudados === 1 ? 100 : 0;
+  stats.percentual =
+    stats.pesoTotal > 0 ? Math.round((stats.pesoEstudado / stats.pesoTotal) * 100) : 0;
   return stats;
 }
 
@@ -79,8 +100,11 @@ function mergeStats(list: ProgressStats[]): ProgressStats {
     merged.naoIniciado += s.naoIniciado;
     merged.estudados += s.estudados;
     merged.pendentes += s.pendentes;
+    merged.pesoTotal += s.pesoTotal;
+    merged.pesoEstudado += s.pesoEstudado;
   }
-  merged.percentual = merged.total > 0 ? Math.round((merged.estudados / merged.total) * 100) : 0;
+  merged.percentual =
+    merged.pesoTotal > 0 ? Math.round((merged.pesoEstudado / merged.pesoTotal) * 100) : 0;
   return merged;
 }
 
@@ -110,7 +134,7 @@ export function buildTree(itens: Item[]): TreeNode[] {
       return {
         item,
         children: [],
-        stats: statsFromLeafStatus(item.status),
+        stats: statsFromLeafStatus(item.status, getEffectivePeso(item)),
       };
     }
 

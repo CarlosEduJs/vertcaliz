@@ -131,6 +131,8 @@ export function MarkdownImportDialog({
   const preview = useMemo(() => parseMarkdownToItems(text, "preview"), [text]);
 
   const totalDetected = preview.itens.length;
+  const withPrioridade = preview.itens.filter((item) => item.prioridade !== null).length;
+  const withPeso = preview.itens.filter((item) => item.peso !== null).length;
 
   const handleImport = () => {
     if (totalDetected === 0) return;
@@ -161,6 +163,10 @@ export function MarkdownImportDialog({
                 ### Subassunto
               </code>
               <code className="bg-accent text-foreground rounded px-1.5 py-0.5">- Tema</code>
+              <code className="bg-accent text-foreground rounded px-1.5 py-0.5">
+                [prioridade: alta]
+              </code>
+              <code className="bg-accent text-foreground rounded px-1.5 py-0.5">[peso: 10]</code>
             </div>
             <Button
               type="button"
@@ -177,7 +183,7 @@ export function MarkdownImportDialog({
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={
-              "# Direito Constitucional\n## Direitos Fundamentais\n### Direitos Individuais\n- Direito à vida\n- Liberdade de expressão"
+              "# Direito Constitucional [prioridade: alta] [peso: 10]\n## Direitos Fundamentais\n### Direitos Individuais\n- Direito à vida\n- Liberdade de expressão [peso: 2]"
             }
             className="max-h-80 min-h-64 border-none font-mono text-xs leading-relaxed"
             autoFocus
@@ -189,7 +195,22 @@ export function MarkdownImportDialog({
             <Badge variant="secondary">{preview.counts[2]} Assuntos</Badge>
             <Badge variant="secondary">{preview.counts[3]} Subassuntos</Badge>
             <Badge variant="secondary">{preview.counts[4]} Temas</Badge>
+            {withPrioridade > 0 && (
+              <Badge variant="secondary">{withPrioridade} com prioridade</Badge>
+            )}
+            {withPeso > 0 && <Badge variant="secondary">{withPeso} com peso</Badge>}
           </div>
+
+          {preview.warnings.length > 0 && (
+            <div
+              role="alert"
+              className="border-destructive/30 bg-destructive/10 text-destructive max-h-28 space-y-1 overflow-y-auto rounded-lg border px-3 py-2 text-xs"
+            >
+              {preview.warnings.map((warning) => (
+                <p key={warning}>{warning}</p>
+              ))}
+            </div>
+          )}
         </div>
 
         <DialogFooter>

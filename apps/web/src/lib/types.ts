@@ -22,6 +22,7 @@ export interface Item {
   ordem: number;
   status: Status;
   prioridade: Prioridade | null;
+  peso: number | null;
   anotacoes: string;
   criadoEm: number;
   atualizadoEm: number;
@@ -29,7 +30,7 @@ export interface Item {
 
 export interface ArquivoExportado {
   app: "vertcaliz";
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   exportadoEm: number;
   editais: Edital[];
   itens: Item[];
@@ -49,8 +50,12 @@ export interface ProgressStats {
   naoIniciado: number;
   estudados: number; // concluido + revisar
   pendentes: number; // nao_iniciado + em_progresso
+  pesoTotal: number;
+  pesoEstudado: number;
   percentual: number;
 }
+
+export const PESO_PADRAO = 1;
 
 export const NIVEL_LABELS: Record<Nivel, string> = {
   1: "Matéria",

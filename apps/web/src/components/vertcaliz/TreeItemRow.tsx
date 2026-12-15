@@ -78,7 +78,10 @@ function statsEqual(a: ProgressStats, b: ProgressStats): boolean {
     a.concluidos === b.concluidos &&
     a.revisar === b.revisar &&
     a.emProgresso === b.emProgresso &&
-    a.naoIniciado === b.naoIniciado
+    a.naoIniciado === b.naoIniciado &&
+    a.pesoTotal === b.pesoTotal &&
+    a.pesoEstudado === b.pesoEstudado &&
+    a.percentual === b.percentual
   );
 }
 
@@ -277,6 +280,16 @@ export const TreeItemRow = memo(function TreeItemRow({
           </button>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {item.peso !== null && (
+              <Badge
+                variant="outline"
+                title={`Peso (grau de importância): ${item.peso}`}
+                className="text-muted-foreground hidden text-[11px] font-medium tabular-nums sm:inline-flex"
+              >
+                Peso {item.peso}
+              </Badge>
+            )}
+
             {hasChildren && (
               <div className="hidden items-center gap-2 sm:flex">
                 <div className="bg-muted hidden h-1.5 w-16 overflow-hidden rounded-full lg:block">

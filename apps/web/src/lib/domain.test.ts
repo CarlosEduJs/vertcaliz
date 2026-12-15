@@ -116,6 +116,32 @@ describe("domain: progress & tree rules", () => {
     expect(unchecked.every((i) => i.status === "nao_iniciado")).toBe(true);
   });
 
+  it("weights progress by item weight", () => {
+    const { itens } = parseMarkdownToItems(
+      `# Matéria A [peso: 3]
+- Tema A1
+- Tema A2
+# Matéria B [peso: 1]
+- Tema B1`,
+      "edital-1",
+    );
+
+    const a1 = itens.find((i) => i.titulo === "Tema A1");
+    if (!a1) throw new Error("Expected Tema A1");
+    a1.status = "concluido";
+
+    const tree = buildTree(itens);
+    expect(tree[0].stats.percentual).toBe(50);
+    expect(tree[0].stats.pesoTotal).toBe(6);
+    expect(tree[0].stats.pesoEstudado).toBe(3);
+    expect(tree[1].stats.percentual).toBe(0);
+
+    const overall = computeEditalStats(itens);
+    expect(overall.percentual).toBe(43);
+    expect(overall.pesoTotal).toBe(7);
+    expect(overall.pesoEstudado).toBe(3);
+  });
+
   it("filters tree preserving matching ancestors", () => {
     const { itens } = parseMarkdownToItems(
       `# Direito Constitucional
@@ -179,6 +205,77 @@ describe("markdown parser & exporter", () => {
     const exported = exportEditalToMarkdown(itens);
     expect(exported).toBe(md);
   });
+
+  it("parses priority and weight metadata and inherits them from ancestors", () => {
+    const { itens, warnings } = parseMarkdownToItems(
+      `# Direito Constitucional [prioridade: alta] [peso: 10]
+## Direitos Fundamentais
+### Direitos Individuais [peso: 3]
+- Direito à vida
+- Liberdade de expressão [prioridade: muito_alta] [peso: 2,5]
+# Língua Portuguesa`,
+      "edital-1",
+    );
+
+    expect(warnings).toEqual([]);
+    const find = (titulo: string) => {
+      const item = itens.find((i) => i.titulo === titulo);
+      if (!item) throw new Error(`Expected item ${titulo}`);
+      return item;
+    };
+
+    const materia = find("Direito Constitucional");
+    expect(materia.prioridade).toBe("alta");
+    expect(materia.peso).toBe(10);
+
+    const assunto = find("Direitos Fundamentais");
+    expect(assunto.prioridade).toBe("alta");
+    expect(assunto.peso).toBe(10);
+
+    const subassunto = find("Direitos Individuais");
+    expect(subassunto.prioridade).toBe("alta");
+    expect(subassunto.peso).toBe(3);
+
+    const tema = find("Direito à vida");
+    expect(tema.prioridade).toBe("alta");
+    expect(tema.peso).toBe(3);
+
+    const temaComOverride = find("Liberdade de expressão");
+    expect(temaComOverride.prioridade).toBe("muito_alta");
+    expect(temaComOverride.peso).toBe(2.5);
+
+    const semMetadados = find("Língua Portuguesa");
+    expect(semMetadados.prioridade).toBeNull();
+    expect(semMetadados.peso).toBeNull();
+  });
+
+  it("warns about invalid metadata while keeping the original title", () => {
+    const { itens, warnings } = parseMarkdownToItems(
+      `# Título [prioridade: urgente]
+- Tema [peso: zero]
+- Outro tema [peso: 0]`,
+      "edital-1",
+    );
+
+    expect(itens.map((i) => i.titulo)).toEqual([
+      "Título [prioridade: urgente]",
+      "Tema [peso: zero]",
+      "Outro tema [peso: 0]",
+    ]);
+    expect(itens.every((i) => i.prioridade === null && i.peso === null)).toBe(true);
+    expect(warnings).toHaveLength(3);
+    expect(warnings[0]).toContain("prioridade inválida");
+    expect(warnings[1]).toContain("peso inválido");
+    expect(warnings[2]).toContain("peso inválido");
+  });
+
+  it("round-trips explicit priority and weight metadata to markdown", () => {
+    const md = `# Direito Constitucional [prioridade: alta] [peso: 10]
+## Direitos Fundamentais [prioridade: alta] [peso: 10]
+- Direito à vida [prioridade: muito_alta] [peso: 2.5]`;
+    const { itens } = parseMarkdownToItems(md, "edital-1");
+    expect(exportEditalToMarkdown(itens)).toBe(md);
+  });
 });
 
 describe("JSON export, import & duplication", () => {
@@ -226,6 +323,7 @@ describe("JSON export, import & duplication", () => {
       ordem: 0,
       status: "concluido",
       prioridade: "alta",
+      peso: 5,
       anotacoes: "Revisar atos",
       criadoEm: 1000,
       atualizadoEm: 1000,
@@ -237,6 +335,46 @@ describe("JSON export, import & duplication", () => {
     expect(dup.edital.id).not.toBe(edital.id);
     expect(dup.itens[0].editalId).toBe(dup.edital.id);
     expect(dup.itens[0].id).not.toBe(item.id);
+    expect(dup.itens[0].peso).toBe(5);
+  });
+
+  it("accepts v1 backups without weight and defaults it to null", () => {
+    const v1 = {
+      app: "vertcaliz",
+      schemaVersion: 1,
+      exportadoEm: 1000,
+      editais: [
+        {
+          id: "ed-1",
+          nome: "Legado",
+          arquivado: false,
+          criadoEm: 1000,
+          atualizadoEm: 1000,
+        },
+      ],
+      itens: [
+        {
+          id: "it-1",
+          editalId: "ed-1",
+          parentId: null,
+          nivel: 1,
+          titulo: "Matéria antiga",
+          ordem: 0,
+          status: "nao_iniciado",
+          prioridade: null,
+          anotacoes: "",
+          criadoEm: 1000,
+          atualizadoEm: 1000,
+        },
+      ],
+    };
+
+    const parsed = parseExportJson(JSON.stringify(v1));
+    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.itens[0].peso).toBeNull();
+
+    const bundle = buildExportBundle(parsed.editais, parsed.itens, 2000);
+    expect(bundle.schemaVersion).toBe(2);
   });
 });
 

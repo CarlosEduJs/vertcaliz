@@ -50,6 +50,7 @@ export function ItemSheet({
   const [titulo, setTitulo] = useState("");
   const [status, setStatus] = useState<Status>("nao_iniciado");
   const [prioridade, setPrioridade] = useState<Prioridade | "none">("none");
+  const [peso, setPeso] = useState("");
   const [anotacoes, setAnotacoes] = useState("");
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export function ItemSheet({
       setTitulo(item.titulo);
       setStatus(item.status);
       setPrioridade(item.prioridade ?? "none");
+      setPeso(item.peso !== null ? String(item.peso) : "");
       setAnotacoes(item.anotacoes);
     }
   }, [item]);
@@ -69,11 +71,16 @@ export function ItemSheet({
     const trimmed = titulo.trim();
     if (!trimmed) return;
 
+    const parsedPeso = peso.trim() === "" ? null : Number(peso.trim().replace(",", "."));
+    const normalizedPeso =
+      parsedPeso !== null && Number.isFinite(parsedPeso) && parsedPeso > 0 ? parsedPeso : null;
+
     onSave({
       ...item,
       titulo: trimmed,
       status,
       prioridade: prioridade === "none" ? null : prioridade,
+      peso: normalizedPeso,
       anotacoes,
       atualizadoEm: Date.now(),
     });
@@ -189,6 +196,23 @@ export function ItemSheet({
                       </SelectContent>
                     </Select>
                   </div>
+                </div>
+
+                <div className="grid gap-1.5">
+                  <Label htmlFor="item-peso">Peso (grau de importância)</Label>
+                  <Input
+                    id="item-peso"
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    placeholder="Padrão 1"
+                    value={peso}
+                    onChange={(e) => setPeso(e.target.value)}
+                  />
+                  <p className="text-muted-foreground text-xs">
+                    Número positivo usado no progresso ponderado. Vazio equivale a 1.
+                  </p>
                 </div>
 
                 <div className="grid gap-1.5">
